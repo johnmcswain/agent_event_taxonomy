@@ -1,0 +1,885 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/johnmcswain/agent-event-taxonomy/schema/events.schema.json",
+  "title": "Agent event envelope",
+  "type": "object",
+  "required": [
+    "event",
+    "event_id",
+    "ts",
+    "schema_version",
+    "session_id",
+    "turn_id",
+    "user_id",
+    "node_id",
+    "node_role",
+    "payload"
+  ],
+  "properties": {
+    "event": {
+      "type": "string",
+      "enum": [
+        "surface.message.received",
+        "surface.message.delivered",
+        "surface.reaction.received",
+        "turn.started",
+        "skill.matched",
+        "lock.checked",
+        "job.forwarded",
+        "approval.requested",
+        "approval.decided",
+        "route.resolved",
+        "memory.read",
+        "memory.write",
+        "tool.call.started",
+        "tool.call.completed",
+        "turn.completed",
+        "turn.outcome",
+        "model.call.started",
+        "model.call.completed",
+        "model.call.retried"
+      ]
+    },
+    "event_id": {
+      "type": "string",
+      "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$"
+    },
+    "ts": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "schema_version": {
+      "const": "0.2.0"
+    },
+    "session_id": {
+      "type": "string"
+    },
+    "turn_id": {
+      "type": "string"
+    },
+    "user_id": {
+      "type": "string",
+      "description": "Hashed surface identity. Never a raw id."
+    },
+    "node_id": {
+      "type": "string"
+    },
+    "node_role": {
+      "enum": [
+        "surface",
+        "control_plane",
+        "gateway",
+        "inference"
+      ]
+    },
+    "parent_event_id": {
+      "type": "string"
+    },
+    "payload": {
+      "type": "object"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "event": {
+            "const": "surface.message.received"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "required": [
+              "channel",
+              "bot_id",
+              "message_len_chars",
+              "message_sha256",
+              "has_attachment",
+              "is_command"
+            ],
+            "properties": {
+              "channel": {
+                "enum": [
+                  "telegram",
+                  "imessage",
+                  "desktop_client"
+                ]
+              },
+              "bot_id": {
+                "type": "string"
+              },
+              "message_len_chars": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "message_sha256": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "has_attachment": {
+                "type": "boolean"
+              },
+              "is_command": {
+                "type": "boolean"
+              },
+              "command": {
+                "type": "string"
+              },
+              "reply_to_turn_id": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "event": {
+            "const": "surface.message.delivered"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "required": [
+              "delivery_ms",
+              "reply_kind",
+              "reply_len_chars",
+              "chunk_count"
+            ],
+            "properties": {
+              "delivery_ms": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "reply_kind": {
+                "enum": [
+                  "text",
+                  "photo",
+                  "approval_prompt",
+                  "notification"
+                ]
+              },
+              "reply_len_chars": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "chunk_count": {
+                "type": "integer",
+                "minimum": 1
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "event": {
+            "const": "surface.reaction.received"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "required": [
+              "reaction_kind",
+              "target_turn_id"
+            ],
+            "properties": {
+              "reaction_kind": {
+                "enum": [
+                  "emoji_positive",
+                  "emoji_negative",
+                  "emoji_other",
+                  "edit",
+                  "delete"
+                ]
+              },
+              "target_turn_id": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "event": {
+            "const": "turn.started"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "required": [
+              "queue_ms"
+            ],
+            "properties": {
+              "queue_ms": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "forwarded_from": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "event": {
+            "const": "skill.matched"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "required": [
+              "skill_name",
+              "has_side_effects"
+            ],
+            "properties": {
+              "skill_name": {
+                "type": "string"
+              },
+              "has_side_effects": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "event": {
+            "const": "lock.checked"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "required": [
+              "lock_name",
+              "owner_node_id",
+              "held_here"
+            ],
+            "properties": {
+              "lock_name": {
+                "enum": [
+                  "comfyui",
+                  "imessage_bridge"
+                ]
+              },
+              "owner_node_id": {
+                "type": "string"
+              },
+              "held_here": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "event": {
+            "const": "job.forwarded"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "required": [
+              "from_node_id",
+              "to_node_id",
+              "lock_name",
+              "handoff_ms"
+            ],
+            "properties": {
+              "from_node_id": {
+                "type": "string"
+              },
+              "to_node_id": {
+                "type": "string"
+              },
+              "lock_name": {
+                "enum": [
+                  "comfyui",
+                  "imessage_bridge"
+                ]
+              },
+              "handoff_ms": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "event": {
+            "const": "approval.requested"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "required": [
+              "lock_name",
+              "prompt_turn_id"
+            ],
+            "properties": {
+              "lock_name": {
+                "enum": [
+                  "comfyui",
+                  "imessage_bridge"
+                ]
+              },
+              "prompt_turn_id": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "event": {
+            "const": "approval.decided"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "parent_event_id"
+        ],
+        "properties": {
+          "payload": {
+            "required": [
+              "decision",
+              "wait_ms"
+            ],
+            "properties": {
+              "decision": {
+                "enum": [
+                  "approved",
+                  "rejected",
+                  "expired"
+                ]
+              },
+              "wait_ms": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "event": {
+            "const": "route.resolved"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "required": [
+              "route_name",
+              "gateway_id",
+              "target_node_id",
+              "model_id",
+              "thinking",
+              "reason"
+            ],
+            "properties": {
+              "route_name": {
+                "type": "string"
+              },
+              "gateway_id": {
+                "type": "string"
+              },
+              "target_node_id": {
+                "type": "string"
+              },
+              "model_id": {
+                "type": "string"
+              },
+              "thinking": {
+                "type": "boolean"
+              },
+              "reason": {
+                "enum": [
+                  "static",
+                  "fallback",
+                  "override"
+                ]
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "event": {
+            "const": "memory.read"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "required": [
+              "store",
+              "item_count",
+              "bytes"
+            ],
+            "properties": {
+              "store": {
+                "enum": [
+                  "session",
+                  "long_term",
+                  "skills"
+                ]
+              },
+              "hit": {
+                "type": "boolean"
+              },
+              "item_count": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "bytes": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "event": {
+            "const": "memory.write"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "required": [
+              "store",
+              "item_count",
+              "bytes"
+            ],
+            "properties": {
+              "store": {
+                "enum": [
+                  "session",
+                  "long_term",
+                  "skills"
+                ]
+              },
+              "item_count": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "bytes": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "event": {
+            "const": "tool.call.started"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "required": [
+              "tool_name",
+              "target_node_id",
+              "args_sha256",
+              "args_len_bytes"
+            ],
+            "properties": {
+              "tool_name": {
+                "type": "string"
+              },
+              "target_node_id": {
+                "type": "string"
+              },
+              "args_sha256": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "args_len_bytes": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "event": {
+            "const": "tool.call.completed"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "required": [
+              "tool_name",
+              "target_node_id",
+              "duration_ms",
+              "status",
+              "result_len_bytes"
+            ],
+            "properties": {
+              "tool_name": {
+                "type": "string"
+              },
+              "target_node_id": {
+                "type": "string"
+              },
+              "duration_ms": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "status": {
+                "enum": [
+                  "ok",
+                  "error",
+                  "timeout"
+                ]
+              },
+              "error_class": {
+                "type": "string"
+              },
+              "result_len_bytes": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "gpu_ms": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "event": {
+            "const": "turn.completed"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "required": [
+              "total_ms",
+              "approval_wait_ms",
+              "tool_call_count",
+              "model_call_count",
+              "retry_count",
+              "status"
+            ],
+            "properties": {
+              "total_ms": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "approval_wait_ms": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "tool_call_count": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "model_call_count": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "retry_count": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "status": {
+                "enum": [
+                  "ok",
+                  "error",
+                  "timeout",
+                  "rejected",
+                  "abandoned"
+                ]
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "event": {
+            "const": "turn.outcome"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "required": [
+              "outcome",
+              "source",
+              "window_s"
+            ],
+            "properties": {
+              "outcome": {
+                "enum": [
+                  "resolved",
+                  "follow_up",
+                  "abandoned",
+                  "unknown"
+                ]
+              },
+              "source": {
+                "enum": [
+                  "user_reaction",
+                  "explicit_feedback",
+                  "follow_up_silence",
+                  "heuristic"
+                ]
+              },
+              "window_s": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "event": {
+            "const": "model.call.started"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "required": [
+              "model_id",
+              "prompt_tokens_est",
+              "max_tokens",
+              "stream",
+              "thinking"
+            ],
+            "properties": {
+              "model_id": {
+                "type": "string"
+              },
+              "prompt_tokens_est": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "max_tokens": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "stream": {
+                "type": "boolean"
+              },
+              "thinking": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "event": {
+            "const": "model.call.completed"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "required": [
+              "model_id",
+              "served_by_node_id",
+              "prompt_tokens",
+              "completion_tokens",
+              "ttft_ms",
+              "duration_ms",
+              "tokens_per_s",
+              "status",
+              "stop_reason",
+              "model_was_resident"
+            ],
+            "properties": {
+              "model_id": {
+                "type": "string"
+              },
+              "served_by_node_id": {
+                "type": "string"
+              },
+              "prompt_tokens": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "completion_tokens": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "ttft_ms": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "duration_ms": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "tokens_per_s": {
+                "type": "number",
+                "minimum": 0
+              },
+              "status": {
+                "enum": [
+                  "ok",
+                  "error",
+                  "timeout"
+                ]
+              },
+              "stop_reason": {
+                "enum": [
+                  "stop",
+                  "length",
+                  "tool_use",
+                  "error"
+                ]
+              },
+              "model_was_resident": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "event": {
+            "const": "model.call.retried"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "parent_event_id"
+        ],
+        "properties": {
+          "payload": {
+            "required": [
+              "attempt",
+              "reason"
+            ],
+            "properties": {
+              "attempt": {
+                "type": "integer",
+                "minimum": 2
+              },
+              "reason": {
+                "enum": [
+                  "timeout",
+                  "error",
+                  "empty",
+                  "guard"
+                ]
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      }
+    }
+  ]
+}
