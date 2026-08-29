@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/johnmcswain/agent-event-taxonomy/schema/events.schema.json",
+  "$id": "https://github.com/johnmcswain/agent_event_taxonomy/schema/events.schema.json",
   "title": "Agent event envelope",
   "type": "object",
   "required": [

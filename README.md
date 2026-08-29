@@ -1,4 +1,4 @@
-# agent-event-taxonomy
+# agent_event_taxonomy
 
 **A product-event taxonomy for a self-hosted, multi-node agent: what to capture, where, and why.**
 
